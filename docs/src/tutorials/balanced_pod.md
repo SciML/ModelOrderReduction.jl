@@ -118,8 +118,9 @@ because the smallest is still larger than one thousandth of the largest. Request
 `rom.A`, `rom.B`, `rom.C`, and `rom.D` are the reduced system, `rom.hsv` contains
 only the retained approximate Hankel singular values, `rom.Tr` reconstructs the
 original state, and `rom.S` reduces it. The identity `rom.S * rom.Tr ≈ I` is the
-biorthogonality of the projectors. It holds for a poor snapshot grid as well, so it
-does not measure the accuracy of `rom.hsv`.
+biorthogonality of the projectors. `bpod` checks this identity and rejects pairings
+that lose too much precision to cancellation. Biorthogonality can hold even on a
+poor snapshot grid, so it does not measure the accuracy of `rom.hsv`.
 
 A distinct singular value determines its left and right singular vectors up to
 one shared sign. A repeated singular value determines only the subspace, which

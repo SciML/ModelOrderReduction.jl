@@ -43,6 +43,12 @@ integer `n` ignores `rtol` and must not exceed the number of values that survive
 the cutoff. `hsv` contains only the retained values, in descending order. Pass
 `n = nothing`, `atol = 0`, and `rtol = 0` to keep every value above the cutoff.
 
+The retained projectors must satisfy ``S T_r \\approx I`` in the working precision.
+`bpod` checks the infinity norm of the residual and estimates cancellation in
+each diagonal pairing as `eps(T)` times the sum of the absolute products. Both
+checks use a budget of `sqrt(eps(T))`. Poorly resolved pairings can occur even
+with a positive Hankel singular value. Try higher precision or a lower order.
+
 `A`, `B`, `C`, `D`, `X`, and `Y` are promoted to one floating-point type before
 any arithmetic. `Float32` and `Float64` are the supported, tested element types.
 Standard integer element types become `Float64` through `float` of that promoted
@@ -90,7 +96,7 @@ dense `A`.
   contain a non-finite value, or have inconsistent dimensions; if `X` or `Y` has
   no columns; if `n` is invalid or larger than the number of singular values above
   the cutoff; if no positive Hankel singular values satisfy the tolerances; or if
-  projection produces non-finite coefficients.
+  the retained projector pairing is unreliable or projection produces non-finite coefficients.
 
 # Examples
 ```jldoctest
@@ -182,11 +188,25 @@ function bpod(
     Σinvsqrt = Diagonal(inv.(sqrt.(σr)))
     Tr = Matrix{T}(X * (V[:, 1:r] * Σinvsqrt))
     Sl = Matrix{T}((Σinvsqrt * U[:, 1:r]') * Y')
+    _assert_finite("Tr", Tr)
+    _assert_finite("S", Sl)
+
+    # A small residual alone can hide cancellation in a diagonal pairing.
+    roundoff = eps(T)
+    pairing_tol = sqrt(roundoff)
+    for j in 1:r
+        magnitude = sum(k -> abs(Sl[j, k] * Tr[k, j]), axes(Tr, 1))
+        roundoff * magnitude <= pairing_tol ||
+            throw(ArgumentError("bpod projector pairing for mode $j is ill-conditioned; try higher precision or a lower order"))
+    end
+    LinearAlgebra.opnorm(Sl * Tr - I, Inf) <= pairing_tol ||
+        throw(ArgumentError("bpod projector pairing does not satisfy S * Tr ≈ I; try higher precision or a lower order"))
+
     # Associate as `S * (A * Tr)` so a sparse or banded `A` is not materialized.
     Ar = Matrix{T}(Sl * (A * Tr))
     Br = Matrix{T}(Sl * B)
     Cr = Matrix{T}(C * Tr)
-    for (name, matrix) in (("Tr", Tr), ("S", Sl), ("reduced A", Ar), ("reduced B", Br), ("reduced C", Cr))
+    for (name, matrix) in (("reduced A", Ar), ("reduced B", Br), ("reduced C", Cr))
         _assert_finite(name, matrix)
     end
     return BalancedTruncation{T}(Ar, Br, Cr, Matrix{T}(D), Vector{T}(σr), Tr, Sl)

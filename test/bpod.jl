@@ -174,6 +174,26 @@ end
     @test mixed.D == promoted.D
 end
 
+@testset "bpod: cancellation in an exact projector pairing" begin
+    A = Diagonal(fill(-0.5f0, 2))
+    B = fill(2.0f0^24, 2)
+    C = reshape([1.5f0, nextfloat(-1.5f0)], 1, 2)
+    # The integral of exp(-t) is one, so B and C' are exact Gramian factors.
+    X = reshape(B, 2, 1)
+    Y = Matrix(C')
+    for n in (1, nothing)
+        @test_throws "bpod projector pairing" bpod(A, B, C, X, Y; n)
+
+        promoted = bpod(A, B, C, Float64.(X), Y; n)
+        @test eltype(promoted.A) == Float64
+        @test only(promoted.hsv) == 2.0
+        @test only(promoted.A) ≈ -0.5
+        for ω in (0.0, 1.0)
+            @test only(transfer(promoted.A, promoted.B, promoted.C, promoted.D, ω)) ≈ 2 / (0.5 + im * ω)
+        end
+    end
+end
+
 @testset "bpod: invalid input" begin
     X, Y = exact_factors(A_PLANT, B_PLANT, C_PLANT)
     @test_throws ArgumentError bpod([1.0 2.0], B_PLANT, C_PLANT, X, Y)
