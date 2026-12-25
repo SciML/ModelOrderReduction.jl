@@ -64,8 +64,10 @@ snapshot = [sin(0.3 * i * j) + cos(0.2 * i * (j + 1)) for i in 1:4, j in 1:8]
     end
     @testset "scalar input" begin
         @variables z₁(t) z₂(t)
-        @mtkcompile sys = System([D(z₁) ~ z₁ - z₁^3, D(z₂) ~ -z₂], t)
-        rom = deim(sys, [1.0 0.8 0.6; 0.5 0.4 0.3], 1)
+        @mtkcompile sys = System([D(z₁) ~ z₁ - z₁^3, D(z₂) ~ -z₂ - z₂^3], t)
+        # Rank-1 state or nonlinear snapshots make TSVD's random Lanczos start fail
+        # or stall, so both must have rank 2 for a one-mode reduction.
+        rom = deim(sys, [1.0 0.8 0.5; 0.5 0.4 0.6], 1)
         @test length(unknowns(rom)) == 1
         @test isempty(guesses(rom))
         @test isempty(initialization_equations(rom))
