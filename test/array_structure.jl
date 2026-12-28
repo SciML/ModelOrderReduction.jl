@@ -1,5 +1,6 @@
 using Test, ModelOrderReduction, ModelingToolkit
 import SymbolicIndexingInterface as SII
+using SciMLBase: DAEProblem
 
 @independent_variables t
 @variables u(t)[1:4]
@@ -69,6 +70,27 @@ snapshot = [sin(0.3 * i * j) + cos(0.2 * i * (j + 1)) for i in 1:4, j in 1:8]
         @test length(unknowns(rom)) == 1
         @test isempty(guesses(rom))
         @test isempty(initialization_equations(rom))
+    end
+    @testset "initial state and reconstruction lift" begin
+        @variables x(t) y(t) z(t)
+        dynamics = [D(x) ~ -x - x^3, D(z) ~ -z]
+        @named explicit = System(dynamics, t, [x, z], [])
+        @named constrained = System([dynamics; 0 ~ y - 2x], t, [x, z, y], [])
+        explicit_snapshot = Float32[1 0 -1 0; 0 0.5 0 -0.5]
+        constrained_snapshot = Float32[1 0 -1 0; 0 0.5 0 -0.5; 2 0 -2 0]
+        @test ModelOrderReduction.FullOrderModel(explicit).rows == [1, 2]
+        @test sort(ModelOrderReduction.FullOrderModel(constrained).rows) == [1, 2]
+        cases = ((explicit, explicit_snapshot, (x, z)), (constrained, constrained_snapshot, (x, z, y)))
+        for (sys, data, states) in cases
+            rom = pod(sys, data, 1)
+            prob = DAEProblem(rom, nothing, (0.0, 1.0); build_initializeprob = false)
+            @test prob.u0 isa Vector{Float64}
+            @test abs(only(prob.u0)) ≈ 1.0
+            for (row, state) in enumerate(states)
+                reconstruct = SII.observed(rom, state)
+                @test reconstruct(prob.u0, prob.p, first(prob.tspan)) ≈ data[row, 1] atol = 1.0e-12
+            end
+        end
     end
     @testset "POD array Galerkin structure" begin
         @variables z(t)[1:4]
