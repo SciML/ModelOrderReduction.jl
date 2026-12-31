@@ -81,10 +81,7 @@ function _gramians(A::AbstractMatrix, B::AbstractMatrix, C::AbstractMatrix)
 end
 
 function _select_order(σ::AbstractVector{T}, n, atol::Real, rtol::Real) where {T}
-    isempty(σ) && return 0
     if n !== nothing
-        n isa Integer || throw(ArgumentError("n must be an Integer or `nothing`"))
-        n < 0 && throw(ArgumentError("n must be nonnegative"))
         return min(Int(n), length(σ))
     end
     σmax = σ[1]
