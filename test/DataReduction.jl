@@ -59,7 +59,8 @@ end
     @test reducer.renergy > 0.7
 
     order = 2
-    solver = RSVD()
+    # Sample the full three-dimensional Lorenz state before truncating to two modes.
+    solver = RSVD(1)
     reducer = POD(solution, order)
     reduce!(reducer, solver)
 
