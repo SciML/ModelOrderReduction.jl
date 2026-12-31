@@ -77,4 +77,13 @@ end
     @test pod.spectrum ≈ svdvals(A)[1:3] rtol = 1.0e-10
     @test pod.rbasis * (pod.rbasis' * A) ≈ A rtol = 1.0e-10
     @test_throws ArgumentError reduce!(POD(A[1:3, :], 3), RSVD(1))
+
+    for T in (Float32, Float64), (m, k, n, p) in ((20, 10, 3, 2), (80, 40, 10, 20))
+        A = randn(T, m, n) * randn(T, n, k)
+        U, s, _ = @inferred ModelOrderReduction._rsvd(A, n, p)
+        @test U isa Matrix{Float64}
+        @test size(U) == (m, n)
+        @test s ≈ svdvals(A)[1:n] rtol = 50eps(T)
+        @test U * (U' * A) ≈ A rtol = 50eps(T)
+    end
 end
