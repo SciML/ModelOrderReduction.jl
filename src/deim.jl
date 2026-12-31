@@ -262,10 +262,17 @@ function _assemble_reduced_system(
     iv = fom.iv
     D = Differential(iv)
 
-    reduced_snapshot = V' * Matrix{Float64}(snapshot[fom.rows, :])
-    lift = Matrix{Float64}(snapshot) / reduced_snapshot
-    lift[fom.rows, :] = V
-    lift = lift[reduce(vcat, (field.rows for field in fom.fields)), :]
+    ordered_rows = reduce(vcat, (field.rows for field in fom.fields))
+    if fom.rows == 1:size(snapshot, 1)
+        initial_state = V' * Vector{Float64}(snapshot[:, 1])
+        lift = Matrix{Float64}(V[ordered_rows, :])
+    else
+        reduced_snapshot = V' * Matrix{Float64}(snapshot[fom.rows, :])
+        lift = Matrix{Float64}(snapshot) / reduced_snapshot
+        lift[fom.rows, :] = V
+        lift = lift[ordered_rows, :]
+        initial_state = reduced_snapshot[:, 1]
+    end
     lift_parameter, lift_value = _array_parameter(:lift, lift, taken)
 
     replacements = Dict{Any, Any}()
@@ -284,7 +291,6 @@ function _assemble_reduced_system(
         equation.lhs ~ substitute(equation.rhs, replacements; kwargs...)
     end
 
-    initial_state = reduced_snapshot[:, 1]
     initial_conditions = Dict{Any, Any}(fom.parameter_values)
     merge!(initial_conditions, array_values)
     push!(initial_conditions, lift_value)

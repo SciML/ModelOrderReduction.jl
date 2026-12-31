@@ -59,4 +59,8 @@ using LinearAlgebra: qr
         )
         @test length(JET.get_reports(rep)) == 0
     end
+
+    @testset "RSVD optimization" begin
+        JET.@test_opt target_modules = target ModelOrderReduction._rsvd(snapshot_matrix, 3, 2)
+    end
 end
