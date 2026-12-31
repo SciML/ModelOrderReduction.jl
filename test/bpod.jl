@@ -549,7 +549,14 @@ end
     for C in (adjoint(Float32[1, 0]), transpose(Float32[1, 0]))
         @test bpod(A, B, C, X, Y; n = 2).C ≈ reference.C
     end
-    padded = SymTridiagonal(Float32[-1, -2], Float32[0.25, NaN])
+    offdiag = Float32[0.25, NaN]
+    if VERSION >= v"1.14.0-DEV.0"
+        # Julia 1.14 requires exactly n - 1 off-diagonal entries.
+        @test_throws DimensionMismatch SymTridiagonal(Float32[-1, -2], offdiag)
+        padded = SymTridiagonal(Float32[-1, -2], view(offdiag, 1:1))
+    else
+        padded = SymTridiagonal(Float32[-1, -2], offdiag)
+    end
     @test bpod(padded, B, [1.0 0.0], X, Y; n = 2).A ≈
         bpod(Matrix(padded), B, [1.0 0.0], X, Y; n = 2).A
     @test_throws ArgumentError bpod(A, B, [1.0 0.0], X, Y; n = big(typemax(Int)) + 1)
