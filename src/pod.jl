@@ -429,7 +429,7 @@ function pod(
     )::System
     return _pod(
         sys, snapshot, pod_dim, name;
-        snapshot_times, tspan = ModelingToolkit.get_tspan(sys), kwargs...
+        snapshot_times, tspan = get_tspan(sys), kwargs...
     )
 end
 
