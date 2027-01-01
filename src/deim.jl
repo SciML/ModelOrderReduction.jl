@@ -302,7 +302,7 @@ function _assemble_reduced_system(
         [fom.parameters; array_parameters; first(lift_value)];
         name, observed = [reconstruction; preserved], initial_conditions, tspan
     )
-    for key in (ModelingToolkit.ProblemTypeCtx, ModelingToolkit.MiscSystemData)
+    for key in (ProblemTypeCtx, MiscSystemData)
         SymbolicUtils.hasmetadata(fom.system, key) || continue
         reduced = SymbolicUtils.setmetadata(
             reduced, key, SymbolicUtils.getmetadata(fom.system, key, nothing)
@@ -453,7 +453,7 @@ function deim(
     )::System
     return _deim(
         sys, snapshot, pod_dim, deim_dim, name;
-        snapshot_times, tspan = ModelingToolkit.get_tspan(sys), kwargs...
+        snapshot_times, tspan = get_tspan(sys), kwargs...
     )
 end
 

@@ -6,6 +6,7 @@ using DocStringExtensions: DocStringExtensions, FUNCTIONNAME, TYPEDEF, TYPEDFIEL
 using ModelingToolkit: ModelingToolkit, @parameters, @variables, Differential, Equation,
     Num,
     System, SymbolicUtils, Symbolics, complete, mtkcompile, substitute
+using ModelingToolkitBase: MiscSystemData, ProblemTypeCtx, get_tspan
 using SciMLBase: SciMLBase
 using SymbolicIndexingInterface: SymbolicIndexingInterface
 using LinearAlgebra: LinearAlgebra, mul!, qr, qr!, svd, svd!, lyap, Symmetric, Diagonal,
