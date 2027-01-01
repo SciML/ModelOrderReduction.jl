@@ -29,7 +29,7 @@ function _rsvd(A, n::Int, p::Int)
     l > size(A, 1) && throw(ArgumentError("Cannot find $l linearly independent vectors of $(size(A, 1)) x $(size(A, 2)) matrix"))
     Q = Matrix(qr!(A * randn(size(A, 2), l)).Q)
     F = svd!(Q' * A)
-    return (Q * F.U)[:, 1:n], F.S[1:n], F.V[:, 1:n]
+    return Q * @view(F.U[:, 1:n]), F.S[1:n], F.V[:, 1:n]
 end
 
 """
